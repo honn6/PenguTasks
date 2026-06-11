@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>PenguTasks</title>
+  <meta name="description" content="Boy uzatma, cilt bakımı ve B12 vitamini programı">
+  <meta name="theme-color" content="#0a0e1a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="PenguTasks">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { height: 100%; overflow: hidden; }
+
+    :root {
+      --bg: #0a0e1a;
+      --surface: #111827;
+      --surface2: #1a2236;
+      --border: rgba(99,130,210,0.18);
+      --accent: #3b6fd4;
+      --accent2: #5b8ff0;
+      --text: #e8eaf6;
+      --text2: #8a9abf;
+      --text3: #5a6a8a;
+      --check: #4fc3a1;
+      --pill: #1e2d4d;
+      --pillborder: #3b5080;
+      --radius: 14px;
+      --radius-sm: 9px;
+      --bottom-nav: 64px;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+
+    /* HEADER */
+    .header {
+      background: var(--surface);
+      border-bottom: 0.5px solid var(--border);
+      padding: 16px 20px 12px;
+      padding-top: calc(16px + env(safe-area-inset-top));
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+      z-index: 10;
+    }
+    .logo {
+      width: 36px; height: 36px;
+      background: var(--accent);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+    }
+    .header-title { font-size: 17px; font-weight: 600; letter-spacing: 0.3px; }
+    .header-sub { font-size: 11px; color: var(--text2); margin-top: 1px; }
+    .header-date {
+      margin-left: auto;
+      font-size: 11px;
+      color: var(--text3);
+      text-align: right;
+    }
+
+    /* SCROLL AREA */
+    .scroll-area {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 16px;
+      padding-bottom: calc(var(--bottom-nav) + 16px + env(safe-area-inset-bottom));
+    }
+
+    /* BOTTOM NAV */
+    .bottom-nav {
+      background: var(--surface);
+      border-top: 0.5px solid var(--border);
+      display: flex;
+      padding-bottom: env(safe-area-inset-bottom);
+      flex-shrink: 0;
+      z-index: 10;
+    }
+    .nav-btn {
+      flex: 1;
+      padding: 10px 4px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      background: transparent;
+      border: none;
+      color: var(--text3);
+      cursor: pointer;
+      font-size: 10px;
+      transition: color 0.15s;
+    }
+    .nav-btn.active { color: var(--accent2); }
+    .nav-icon { font-size: 22px; line-height: 1; }
+
+    /* PAGES */
+    .page { display: none; }
+    .page.active { display: block; }
+
+    /* STAT ROW */
+    .stat-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 8px;
+      text-align: center;
+    }
+    .stat-num { font-size: 24px; font-weight: 600; color: var(--text); }
+    .stat-lbl { font-size: 10px; color: var(--text2); margin-top: 2px; }
+
+    .progress-bar {
+      background: var(--surface2);
+      border-radius: 20px;
+      height: 6px;
+      margin-bottom: 6px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--check));
+      border-radius: 20px;
+      transition: width 0.4s ease;
+    }
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text2);
+      margin-bottom: 18px;
+    }
+
+    /* SECTION TITLE */
+    .section-title {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text3);
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      margin: 18px 0 8px;
+    }
+    .section-title:first-child { margin-top: 0; }
+
+    /* TASK ITEM */
+    .task-item {
+      background: var(--surface);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px 14px;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      cursor: pointer;
+      transition: border-color 0.15s, opacity 0.2s;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    .task-item:active { opacity: 0.75; transform: scale(0.99); }
+    .task-item.done { opacity: 0.5; }
+
+    .checkbox {
+      width: 22px; height: 22px;
+      border-radius: 7px;
+      border: 1.5px solid var(--text3);
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+      transition: all 0.2s;
+      font-size: 13px;
+    }
+    .task-item.done .checkbox {
+      background: var(--check);
+      border-color: var(--check);
+    }
+
+    .task-info { flex: 1; min-width: 0; }
+    .task-name {
+      font-size: 14px;
+      color: var(--text);
+      line-height: 1.4;
+    }
+    .task-item.done .task-name {
+      text-decoration: line-through;
+      color: var(--text3);
+    }
+    .task-meta { font-size: 11px; color: var(--text2); margin-top: 3px; }
+
+    /* TAGS */
+    .tag {
+      display: inline-block;
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 20px;
+      margin-left: 6px;
+      vertical-align: middle;
+      font-weight: 500;
+    }
+    .tag.b12 { background: #1e3040; border: 0.5px solid #2d6080; color: #5bb8e8; }
+    .tag.boy { background: #2e1e3a; border: 0.5px solid #6040a0; color: #c085f0; }
+    .tag.cilt { background: #1e2e1e; border: 0.5px solid #2d6040; color: #5be88a; }
+
+    /* INFO CARD */
+    .info-card {
+      background: #111e33;
+      border: 0.5px solid #2d4570;
+      border-radius: var(--radius);
+      padding: 13px 15px;
+      font-size: 13px;
+      color: var(--text2);
+      margin-bottom: 14px;
+      line-height: 1.6;
+    }
+    .info-card strong { color: var(--accent2); font-weight: 600; }
+
+    /* VITAMIN CARD */
+    .vitamin-card {
+      background: var(--surface);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px 14px;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .vit-icon {
+      width: 38px; height: 38px;
+      border-radius: 10px;
+      background: #1a2a3a;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+    .vit-name { font-size: 14px; font-weight: 500; color: var(--text); }
+    .vit-dose { font-size: 11px; color: var(--accent2); margin-top: 2px; }
+    .vit-why { font-size: 11px; color: var(--text2); margin-top: 3px; line-height: 1.5; }
+
+    /* FOOD ITEM */
+    .food-item {
+      background: var(--surface);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 11px 14px;
+      margin-bottom: 7px;
+    }
+    .food-name { font-size: 13px; color: var(--text); line-height: 1.4; }
+    .food-meta { font-size: 11px; color: var(--text2); margin-top: 2px; }
+    .food-item.avoid { border-color: rgba(180,60,60,0.35); }
+    .food-item.avoid .food-name { color: #e07070; }
+
+    /* RESET BTN */
+    .reset-row {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 4px;
+    }
+    .reset-btn {
+      background: transparent;
+      border: 0.5px solid var(--border);
+      color: var(--text3);
+      border-radius: var(--radius-sm);
+      padding: 6px 14px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .reset-btn:active { opacity: 0.7; }
+
+    /* INSTALL BANNER */
+    .install-banner {
+      background: linear-gradient(135deg, #1a2d50, #1a3040);
+      border: 0.5px solid #3b6fd4;
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .install-banner-text { flex: 1; font-size: 13px; color: var(--text); line-height: 1.5; }
+    .install-banner-text small { display: block; color: var(--text2); font-size: 11px; margin-top: 2px; }
+    .install-btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 8px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="logo">🐧</div>
+  <div>
+    <div class="header-title">PenguTasks</div>
+    <div class="header-sub">Sağlık & Beslenme Programı</div>
+  </div>
+  <div class="header-date" id="header-date"></div>
+</div>
+
+<!-- SCROLL AREA -->
+<div class="scroll-area" id="scroll-area">
+
+  <!-- PAGE: BUGÜN -->
+  <div id="page-bugun" class="page active">
+    <div id="install-banner" class="install-banner hidden">
+      <div style="font-size:26px">📲</div>
+      <div class="install-banner-text">
+        Uygulamayı ana ekrana ekle
+        <small>Çevrimdışı çalışır, bildirim alabilirsin</small>
+      </div>
+      <button class="install-btn" id="install-btn">Yükle</button>
+    </div>
+
+    <div class="stat-row">
+      <div class="stat-card">
+        <div class="stat-num" id="stat-done">0</div>
+        <div class="stat-lbl">Tamamlanan</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="stat-total">0</div>
+        <div class="stat-lbl">Toplam Görev</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="stat-pct">%0</div>
+        <div class="stat-lbl">İlerleme</div>
+      </div>
+    </div>
+
+    <div class="progress-bar">
+      <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+    </div>
+    <div class="progress-label">
+      <span>Bugünkü ilerleme</span>
+      <span id="progress-text">0 / 0 görev</span>
+    </div>
+
+    <div class="reset-row">
+      <button class="reset-btn" onclick="resetDay()">↺ Günü sıfırla</button>
+    </div>
+
+    <div class="section-title">☀️ Sabah Rutini</div>
+    <div id="tasks-sabah"></div>
+
+    <div class="section-title">🍽️ Öğün & Vitamin</div>
+    <div id="tasks-ogun"></div>
+
+    <div class="section-title">🌙 Akşam Rutini</div>
+    <div id="tasks-aksam"></div>
+  </div>
+
+  <!-- PAGE: BESLENMe -->
+  <div id="page-beslenme" class="page">
+    <div class="info-card">
+      <strong>Boy & Cilt için beslenme planı</strong> — B12 eksikliğini gidermek, kolajen üretimini artırmak ve büyüme için gerekli besinleri içerir.
+    </div>
+
+    <div class="section-title">☀️ Sabah Kahvaltısı</div>
+    <div class="food-item"><div class="food-name">2 yumurta (haşlanmış veya omlet) <span class="tag b12">B12</span></div><div class="food-meta">Protein + B12 kaynağı</div></div>
+    <div class="food-item"><div class="food-name">1 bardak süt veya kefir <span class="tag boy">Kalsiyum</span></div><div class="food-meta">Kemik yoğunluğu için</div></div>
+    <div class="food-item"><div class="food-name">Peynir (beyaz peynir veya lor) <span class="tag b12">B12</span></div><div class="food-meta">Protein + kalsiyum + B12</div></div>
+    <div class="food-item"><div class="food-name">1 avuç ceviz veya badem <span class="tag cilt">Cilt</span></div><div class="food-meta">E vitamini + omega-3</div></div>
+
+    <div class="section-title">🌤️ Öğle Yemeği</div>
+    <div class="food-item"><div class="food-name">Tavuk, balık veya kırmızı et <span class="tag b12">B12</span> <span class="tag boy">Protein</span></div><div class="food-meta">Hayvansal protein — büyüme hormonu desteği</div></div>
+    <div class="food-item"><div class="food-name">Bol yeşil yapraklı salata <span class="tag cilt">Cilt</span></div><div class="food-meta">Ispanak, roka, maydanoz — C vitamini + demir</div></div>
+    <div class="food-item"><div class="food-name">Bulgur veya tam tahıl ekmek</div><div class="food-meta">Kompleks karbonhidrat — uzun süreli enerji</div></div>
+
+    <div class="section-title">🌙 Akşam Yemeği</div>
+    <div class="food-item"><div class="food-name">Somon veya ton balığı (haftada 3x) <span class="tag b12">B12</span> <span class="tag cilt">Cilt</span></div><div class="food-meta">Omega-3 + B12 + D vitamini</div></div>
+    <div class="food-item"><div class="food-name">Sebze yemeği (brokoli, havuç, kabak)</div><div class="food-meta">Antioksidan + lif</div></div>
+    <div class="food-item"><div class="food-name">1 kase yoğurt veya ayran <span class="tag b12">B12</span></div><div class="food-meta">Probiyotik + B12 + kalsiyum</div></div>
+
+    <div class="section-title">🚫 Kaçınılacaklar</div>
+    <div class="food-item avoid"><div class="food-name">Aşırı şeker ve işlenmiş gıdalar</div><div class="food-meta">Kolajen yıkımını hızlandırır</div></div>
+    <div class="food-item avoid"><div class="food-name">Gazlı içecekler</div><div class="food-meta">Kalsiyum emilimini engeller</div></div>
+    <div class="food-item avoid"><div class="food-name">Aşırı kafein</div><div class="food-meta">B12 emilimini azaltır</div></div>
+  </div>
+
+  <!-- PAGE: VİTAMİNLER -->
+  <div id="page-vitaminler" class="page">
+    <div class="info-card">
+      <strong>Önemli:</strong> Vitamin dozları bilgi amaçlıdır. Kullanmadan önce doktorunuza danışmanız önerilir.
+    </div>
+
+    <div class="section-title">🔴 B12 Eksikliği — Öncelikli</div>
+    <div class="vitamin-card">
+      <div class="vit-icon">💊</div>
+      <div>
+        <div class="vit-name">Vitamin B12</div>
+        <div class="vit-dose">500–1000 mcg / gün (veya enjeksiyon)</div>
+        <div class="vit-why">Sinir sistemi, enerji üretimi, cilt yenilenmesi için kritik</div>
+      </div>
+    </div>
+
+    <div class="section-title">🟣 Boy Uzatma Desteği</div>
+    <div class="vitamin-card">
+      <div class="vit-icon">☀️</div>
+      <div>
+        <div class="vit-name">Vitamin D3 + K2</div>
+        <div class="vit-dose">1000–2000 IU / gün</div>
+        <div class="vit-why">Kalsiyum emilimi, kemik mineralizasyonu, büyüme hormonu desteği</div>
+      </div>
+    </div>
+    <div class="vitamin-card">
+      <div class="vit-icon">🦴</div>
+      <div>
+        <div class="vit-name">Kalsiyum</div>
+        <div class="vit-dose">500–1000 mg / gün (D3 ile birlikte)</div>
+        <div class="vit-why">Kemik yoğunluğu ve uzunluğu için temel mineral</div>
+      </div>
+    </div>
+    <div class="vitamin-card">
+      <div class="vit-icon">⚡</div>
+      <div>
+        <div class="vit-name">Çinko (Zinc)</div>
+        <div class="vit-dose">10–15 mg / gün</div>
+        <div class="vit-why">Büyüme hormonu salgılanmasını destekler</div>
+      </div>
+    </div>
+    <div class="vitamin-card">
+      <div class="vit-icon">🔩</div>
+      <div>
+        <div class="vit-name">Magnezyum</div>
+        <div class="vit-dose">200–400 mg / gün (gece yatmadan önce)</div>
+        <div class="vit-why">Derin uyku kalitesi → büyüme hormonu en çok uykuda salgılanır</div>
+      </div>
+    </div>
+
+    <div class="section-title">🟢 Cilt Parlaklığı</div>
+    <div class="vitamin-card">
+      <div class="vit-icon">✨</div>
+      <div>
+        <div class="vit-name">Vitamin C</div>
+        <div class="vit-dose">500–1000 mg / gün</div>
+        <div class="vit-why">Kolajen sentezi, antioksidan, cilt aydınlatma</div>
+      </div>
+    </div>
+    <div class="vitamin-card">
+      <div class="vit-icon">🌻</div>
+      <div>
+        <div class="vit-name">Vitamin E</div>
+        <div class="vit-dose">200–400 IU / gün</div>
+        <div class="vit-why">Hücre koruması, cilt nemi, güneş hasarı onarımı</div>
+      </div>
+    </div>
+    <div class="vitamin-card">
+      <div class="vit-icon">🐟</div>
+      <div>
+        <div class="vit-name">Omega-3 (Balık Yağı)</div>
+        <div class="vit-dose">1000–2000 mg / gün</div>
+        <div class="vit-why">Cilt nemi, inflamasyon azaltma, parlak görünüm</div>
+      </div>
+    </div>
+    <div class="vitamin-card">
+      <div class="vit-icon">💅</div>
+      <div>
+        <div class="vit-name">Biotin (B7)</div>
+        <div class="vit-dose">2500–5000 mcg / gün</div>
+        <div class="vit-why">Cilt, saç ve tırnak sağlığı</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE: BOY -->
+  <div id="page-boy" class="page">
+    <div class="info-card">
+      <strong>Boy uzatma:</strong> Büyüme plakları açık olduğunda (genellikle 25 yaşına kadar) doğal yöntemler etkilidir. Uyku, beslenme ve egzersiz büyüme hormonu salgısını doğrudan etkiler.
+    </div>
+
+    <div class="section-title">🏋️ Günlük Egzersizler</div>
+    <div class="task-item"><div class="task-info"><div class="task-name">Asılma egzersizi — 3x30 saniye <span class="tag boy">Boy</span></div><div class="task-meta">Omurgayı uzatır, postürü düzeltir</div></div><div class="checkbox"></div></div>
+    <div class="task-item"><div class="task-info"><div class="task-name">Cobra streç — 3x30 saniye <span class="tag boy">Boy</span></div><div class="task-meta">Sırt kaslarını uzatır</div></div><div class="checkbox"></div></div>
+    <div class="task-item"><div class="task-info"><div class="task-name">Squat jump — 3x15 tekrar</div><div class="task-meta">Bacak büyüme plakları uyarılır</div></div><div class="checkbox"></div></div>
+    <div class="task-item"><div class="task-info"><div class="task-name">Postür egzersizleri — 10 dakika</div><div class="task-meta">Düzgün duruş 2–3 cm fazla gösterir</div></div><div class="checkbox"></div></div>
+
+    <div class="section-title">😴 Uyku Protokolü</div>
+    <div class="food-item"><div class="food-name">En geç 22:30'da yatmak</div><div class="food-meta">Büyüme hormonu 23:00–02:00 arası en yüksek seviyede</div></div>
+    <div class="food-item"><div class="food-name">8–9 saat uyku</div><div class="food-meta">Yetersiz uyku büyüme hormonunu %70 düşürür</div></div>
+    <div class="food-item"><div class="food-name">Düz pozisyonda uyumak</div><div class="food-meta">Omurga sağlığı için, yüzüstü yatma</div></div>
+
+    <div class="section-title">💧 Diğer Öneriler</div>
+    <div class="food-item"><div class="food-name">Günde 2–3 litre su</div><div class="food-meta">Eklem kıkırdağı ve disk sağlığı</div></div>
+    <div class="food-item"><div class="food-name">Yüzme (haftada 3x, 30+ dakika)</div><div class="food-meta">Tüm vücudu uzatan en etkili spor</div></div>
+    <div class="food-item"><div class="food-name">Ağır yük taşımaktan kaçın</div><div class="food-meta">Büyüme plakları üzerindeki baskıyı azaltır</div></div>
+  </div>
+
+  <!-- PAGE: CİLT -->
+  <div id="page-cilt" class="page">
+    <div class="info-card">
+      <strong>Canlı cilt için:</strong> B12 eksikliği cilt solgunluğuna doğrudan neden olur. B12 alımı başlayınca 4–8 haftada belirgin iyileşme görülür.
+    </div>
+
+    <div class="section-title">☀️ Sabah Rutini</div>
+    <div class="task-item"><div class="task-info"><div class="task-name">Yüzü soğuk suyla yıka <span class="tag cilt">Cilt</span></div><div class="task-meta">Kan dolaşımını uyarır, gözenekleri sıkıştırır</div></div><div class="checkbox"></div></div>
+    <div class="task-item"><div class="task-info"><div class="task-name">C vitamini serumu veya aydınlatıcı krem</div><div class="task-meta">Kolajen sentezini destekler, ton eşitler</div></div><div class="checkbox"></div></div>
+    <div class="task-item"><div class="task-info"><div class="task-name">SPF 30+ güneş kremi (dışarı çıkacaksan)</div><div class="task-meta">UV hasarı kolajen yıkar, leke bırakır</div></div><div class="checkbox"></div></div>
+    <div class="task-item"><div class="task-info"><div class="task-name">Nemlendirici</div><div class="task-meta">Nem bariyerini korur</div></div><div class="checkbox"></div></div>
+
+    <div class="section-title">🌙 Akşam Rutini</div>
+    <div class="task-item"><div class="task-info"><div class="task-name">Çift temizleme (yağ bazlı + köpük) <span class="tag cilt">Cilt</span></div><div class="task-meta">Gün içi kirlilik ve yağı temizler</div></div><div class="checkbox"></div></div>
+    <div class="task-item"><div class="task-info"><div class="task-name">Retinol veya niasinamid serum (haftada 3x)</div><div class="task-meta">Hücre yenilenmesi, gözenek sıkılaştırma</div></div><div class="checkbox"></div></div>
+    <div class="task-item"><div class="task-info"><div class="task-name">Gece nemlendirici / bakım yağı</div><div class="task-meta">Gece onarım süreci desteklenir</div></div><div class="checkbox"></div></div>
+
+    <div class="section-title">📅 Haftalık Bakım</div>
+    <div class="food-item"><div class="food-name">Peeling / exfoliant (haftada 1–2x)</div><div class="food-meta">Ölü deri hücrelerini uzaklaştırır, parlaklık verir</div></div>
+    <div class="food-item"><div class="food-name">Yüz maskesi (nemlendirici veya kil)</div><div class="food-meta">Derin nemlendirme veya gözenek temizliği</div></div>
+
+    <div class="section-title">💧 İçten Bakım</div>
+    <div class="food-item"><div class="food-name">Günde 8–10 bardak su</div><div class="food-meta">En temel cilt rutini — susuzluk cilt donuklaştırır</div></div>
+    <div class="food-item"><div class="food-name">Şeker ve işlenmiş gıdalardan uzak dur</div><div class="food-meta">Akne ve kolajen yıkımını önler</div></div>
+  </div>
+
+</div><!-- end scroll-area -->
+
+<!-- BOTTOM NAV -->
+<nav class="bottom-nav">
+  <button class="nav-btn active" onclick="showPage('bugun', this)" id="nav-bugun">
+    <span class="nav-icon">✅</span>
+    <span>Bugün</span>
+  </button>
+  <button class="nav-btn" onclick="showPage('beslenme', this)" id="nav-beslenme">
+    <span class="nav-icon">🍽️</span>
+    <span>Beslenme</span>
+  </button>
+  <button class="nav-btn" onclick="showPage('vitaminler', this)" id="nav-vitaminler">
+    <span class="nav-icon">💊</span>
+    <span>Vitamin</span>
+  </button>
+  <button class="nav-btn" onclick="showPage('boy', this)" id="nav-boy">
+    <span class="nav-icon">📏</span>
+    <span>Boy</span>
+  </button>
+  <button class="nav-btn" onclick="showPage('cilt', this)" id="nav-cilt">
+    <span class="nav-icon">✨</span>
+    <span>Cilt</span>
+  </button>
+</nav>
+
+<script>
+const TASKS = {
+  sabah: [
+    { id:'s1', text:'B12 vitamini al', meta:'Her sabah kahvaltıyla birlikte', tag:'b12' },
+    { id:'s2', text:'Vitamin D3 + K2 al', meta:'Kahvaltıyla, yağlı yiyecekle', tag:'boy' },
+    { id:'s3', text:'2 bardak su iç (aç karnına)', meta:'Cilt nemi + toksin atımı', tag:'cilt' },
+    { id:'s4', text:'Protein ağırlıklı kahvaltı yap', meta:'Yumurta + peynir + süt', tag:null },
+    { id:'s5', text:'Sabah cilt rutini', meta:'Temizlik + nemlendirici + SPF (10 dk)', tag:'cilt' },
+    { id:'s6', text:'Asılma egzersizi — 3×30 sn', meta:'Omurgayı uzatır', tag:'boy' },
+  ],
+  ogun: [
+    { id:'o1', text:'Öğle: hayvansal protein al', meta:'Tavuk, balık veya kırmızı et', tag:'b12' },
+    { id:'o2', text:'Öğle: yeşil salata ekle', meta:'C vitamini + demir', tag:'cilt' },
+    { id:'o3', text:'Omega-3 / balık yağı kapsülü', meta:'Öğleyle birlikte', tag:'cilt' },
+    { id:'o4', text:'Vitamin C al (500 mg)', meta:'Kolajen sentezi için', tag:'cilt' },
+    { id:'o5', text:'Akşam: somon veya ton balığı', meta:'B12 + omega-3 kaynağı (haftada 3x)', tag:'b12' },
+    { id:'o6', text:'1 kase yoğurt veya kefir', meta:'Akşam yemeğiyle', tag:'b12' },
+  ],
+  aksam: [
+    { id:'a1', text:'Akşam cilt rutini', meta:'Temizlik + serum + gece kremi (15 dk)', tag:'cilt' },
+    { id:'a2', text:'Magnezyum al (200–400 mg)', meta:'Yatmadan 30 dk önce — uyku kalitesi', tag:'boy' },
+    { id:'a3', text:'Biotin + Vitamin E al', meta:'Cilt, saç ve tırnak sağlığı', tag:'cilt' },
+    { id:'a4', text:'Cobra streç — 3×30 sn', meta:'Omurga uzaması', tag:'boy' },
+    { id:'a5', text:'En geç 22:30\'da yat', meta:'Büyüme hormonu 23:00–02:00 arası zirve', tag:'boy' },
+    { id:'a6', text:'8–9 saat uyu (düz pozisyonda)', meta:'Yetersiz uyku büyüme hormonunu %70 düşürür', tag:'boy' },
+  ]
+};
+
+const TAG_HTML = {
+  b12: '<span class="tag b12">B12</span>',
+  boy: '<span class="tag boy">Boy</span>',
+  cilt: '<span class="tag cilt">Cilt</span>'
+};
+
+function getTodayKey() {
+  return 'pt_done_' + new Date().toDateString();
+}
+
+function loadDone() {
+  try {
+    const s = localStorage.getItem(getTodayKey());
+    return s ? JSON.parse(s) : {};
+  } catch(e) { return {}; }
+}
+
+function saveDone(done) {
+  try { localStorage.setItem(getTodayKey(), JSON.stringify(done)); } catch(e) {}
+}
+
+let done = loadDone();
+
+function renderTasks() {
+  ['sabah','ogun','aksam'].forEach(group => {
+    const el = document.getElementById('tasks-' + group);
+    if (!el) return;
+    el.innerHTML = TASKS[group].map(t => {
+      const isDone = !!done[t.id];
+      const tagHtml = t.tag ? TAG_HTML[t.tag] : '';
+      return `<div class="task-item${isDone?' done':''}" onclick="toggle('${t.id}')">
+        <div class="checkbox">${isDone ? '✓' : ''}</div>
+        <div class="task-info">
+          <div class="task-name">${t.text}${tagHtml}</div>
+          <div class="task-meta">${t.meta}</div>
+        </div>
+      </div>`;
+    }).join('');
+  });
+  updateStats();
+}
+
+function toggle(id) {
+  done[id] = !done[id];
+  saveDone(done);
+  renderTasks();
+}
+
+function updateStats() {
+  const all = [...TASKS.sabah,...TASKS.ogun,...TASKS.aksam];
+  const total = all.length;
+  const doneCount = all.filter(t => done[t.id]).length;
+  const pct = total ? Math.round(doneCount / total * 100) : 0;
+  document.getElementById('stat-done').textContent = doneCount;
+  document.getElementById('stat-total').textContent = total;
+  document.getElementById('stat-pct').textContent = '%' + pct;
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('progress-text').textContent = doneCount + ' / ' + total + ' görev';
+}
+
+function showPage(id, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  btn.classList.add('active');
+  document.getElementById('scroll-area').scrollTop = 0;
+}
+
+function resetDay() {
+  if (confirm('Bugünün görevleri sıfırlansın mı?')) {
+    done = {};
+    saveDone(done);
+    renderTasks();
+  }
+}
+
+function setDate() {
+  const now = new Date();
+  const days = ['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
+  const months = ['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'];
+  document.getElementById('header-date').innerHTML =
+    days[now.getDay()] + '<br>' + now.getDate() + ' ' + months[now.getMonth()];
+}
+
+// PWA Install
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('install-banner').classList.remove('hidden');
+});
+document.getElementById('install-btn')?.addEventListener('click', async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const { outcome } = await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  if (outcome === 'accepted') {
+    document.getElementById('install-banner').classList.add('hidden');
+  }
+});
+window.addEventListener('appinstalled', () => {
+  document.getElementById('install-banner').classList.add('hidden');
+});
+
+// Init
+setDate();
+renderTasks();
+
+// Service Worker
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
